@@ -104,6 +104,7 @@
   </select>
   <label class="exp">Light <input id="exp" type="range" min="0.4" max="2.2" step="0.05" value="1"></label>
   <button id="lampBtn" class="on" title="Lamps and ceiling lights: auto / on / off (L)">Lamps: auto</button>
+  <button id="pantryBtn" title="Walk-in pantry (mezave) between the fridge and the sink wall (P)" aria-pressed="false">Pantry: off</button>
   <button id="musicBtn" class="on" title="Background music on / off (M)" aria-pressed="true">♪ Music on</button>
 </div>
 <div id="cross"></div>
@@ -114,7 +115,7 @@
   <input id="todRange" type="range" min="6.5" max="21.5" step="0.05" value="17" aria-label="Time of day, 6:30 to 21:30">
   <div class="ticks"><button data-h="8" style="left:10%">Morning</button><button data-h="12.5" style="left:40%">Noon</button><button data-h="17.9" style="left:76%">Sunset</button><button data-h="20.6" style="left:94%">Night</button></div>
 </div>
-<div id="help" class="panel"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · mouse look · <kbd>Shift</kbd> faster · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> style · <kbd>T</kbd> guided tour · <kbd>V</kbd> dollhouse · <kbd>[</kbd><kbd>]</kbd> time of day · <kbd>L</kbd> lamps · <kbd>M</kbd> music · <kbd>Esc</kbd> free the mouse</div>
+<div id="help" class="panel"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · mouse look · <kbd>Shift</kbd> faster · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> style · <kbd>T</kbd> guided tour · <kbd>V</kbd> dollhouse · <kbd>[</kbd><kbd>]</kbd> time of day · <kbd>L</kbd> lamps · <kbd>P</kbd> pantry · <kbd>M</kbd> music · <kbd>Esc</kbd> free the mouse</div>
 <div id="overlay">
   <div class="card panel">
     <h1>Model H walkthrough</h1>
@@ -530,7 +531,8 @@ const STYLE_INFO={
   scandi:{name:'Scandinavian',desc:'Light oak, white quartz, oatmeal linen, bouclé and soft sage'},
   wabi:{name:'Wabi-sabi',desc:'Weathered wood, clay limewash, honed stone, raw linen and handmade ceramics'}
 };
-let CURST='shared', COLL_ON=true, LIGHT_BUILD=true;
+let CURST='shared', COLL_ON=true, LIGHT_BUILD=true, COLL_TAG=null, PANTRY=false;
+const PANTRY_VARIANTS=[];
 const SG={}, SHADES=[], PAL={};
 
 // ---- seamless value noise (lattice wraps, so every texture tiles) ----------
@@ -854,8 +856,8 @@ function box(grp,x1,x2,y1,y2,h1,h2,mt,o={}){
   const mesh=new THREE.Mesh(geo,mt); mesh.position.set(cx,cy,cz);
   mesh.castShadow=o.cast!==false; mesh.receiveShadow=o.recv!==false;
   grp.add(mesh);
-  REC.push({x1,x2,y1,y2,h1,h2,k:o.k||'',st:CURST});
-  if(o.coll&&COLL_ON) COLL.push({x1:m(x1),x2:m(x2),z1:m(y1-OY),z2:m(y2-OY),y1:m(h1),y2:m(h2)});
+  REC.push({x1,x2,y1,y2,h1,h2,k:o.k||'',st:CURST,v:COLL_TAG});
+  if(o.coll&&COLL_ON) COLL.push({x1:m(x1),x2:m(x2),z1:m(y1-OY),z2:m(y2-OY),y1:m(h1),y2:m(h2),v:COLL_TAG});
   if(o.walk) WALK.push(mesh);
   return mesh;
 }
@@ -865,8 +867,8 @@ function cyl(grp,cx,cy,h1,h2,rTop,mt,o={}){
   const geo=new THREE.CylinderGeometry(m(rTop),m(rb),m(h2-h1),seg,1,!!o.open);
   const mesh=new THREE.Mesh(geo,mt); mesh.position.set(m(cx),m((h1+h2)/2),m(cy-OY));
   mesh.castShadow=o.cast!==false; mesh.receiveShadow=true; grp.add(mesh);
-  REC.push({x1:cx-rb,x2:cx+rb,y1:cy-rb,y2:cy+rb,h1,h2,k:o.k||'cyl',st:CURST});
-  if(o.coll&&COLL_ON) COLL.push({x1:m(cx-rb),x2:m(cx+rb),z1:m(cy-rb-OY),z2:m(cy+rb-OY),y1:m(h1),y2:m(h2)});
+  REC.push({x1:cx-rb,x2:cx+rb,y1:cy-rb,y2:cy+rb,h1,h2,k:o.k||'cyl',st:CURST,v:COLL_TAG});
+  if(o.coll&&COLL_ON) COLL.push({x1:m(cx-rb),x2:m(cx+rb),z1:m(cy-rb-OY),z2:m(cy+rb-OY),y1:m(h1),y2:m(h2),v:COLL_TAG});
   return mesh;
 }
 function blob(grp,cx,cy,h,r,mt,sx=1,sy=1,sz=1){
@@ -915,22 +917,22 @@ function lathe(grp,cx,cy,b,pts,mt,o={}){
   const mesh=new THREE.Mesh(geo,mt); mesh.position.set(m(cx),m(b),m(cy-OY));
   mesh.castShadow=o.cast!==false; mesh.receiveShadow=true; grp.add(mesh);
   let R=0,H=0; for(const p of pts){ R=Math.max(R,p[0]); H=Math.max(H,p[1]); }
-  REC.push({x1:cx-R,x2:cx+R,y1:cy-R,y2:cy+R,h1:b,h2:b+H,k:'lathe',st:CURST}); return mesh;
+  REC.push({x1:cx-R,x2:cx+R,y1:cy-R,y2:cy+R,h1:b,h2:b+H,k:'lathe',st:CURST,v:COLL_TAG}); return mesh;
 }
 function sph(grp,cx,cy,h,r,mt,o={}){
   const mesh=new THREE.Mesh(new THREE.SphereGeometry(m(r),o.seg||20,o.seg2||14),mt);
   mesh.position.set(m(cx),m(h),m(cy-OY)); mesh.scale.set(o.sx||1,o.sy||1,o.sz||1);
   mesh.castShadow=o.cast!==false; mesh.receiveShadow=true; grp.add(mesh);
-  const ry=r*(o.sy||1); REC.push({x1:cx-r,x2:cx+r,y1:cy-r,y2:cy+r,h1:h-ry,h2:h+ry,k:'sph',st:CURST}); return mesh;
+  const ry=r*(o.sy||1); REC.push({x1:cx-r,x2:cx+r,y1:cy-r,y2:cy+r,h1:h-ry,h2:h+ry,k:'sph',st:CURST,v:COLL_TAG}); return mesh;
 }
 function tubePath(grp,pts,r,mt,o={}){
   const curve=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(m(p[0]),m(p[2]),m(p[1]-OY))));
   const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,o.seg||24,m(r),8,false),mt);
   mesh.castShadow=o.cast!==false; mesh.receiveShadow=true; grp.add(mesh);
-  for(const p of pts) REC.push({x1:p[0]-r,x2:p[0]+r,y1:p[1]-r,y2:p[1]+r,h1:p[2]-r,h2:p[2]+r,k:'tube',st:CURST}); return mesh;
+  for(const p of pts) REC.push({x1:p[0]-r,x2:p[0]+r,y1:p[1]-r,y2:p[1]+r,h1:p[2]-r,h2:p[2]+r,k:'tube',st:CURST,v:COLL_TAG}); return mesh;
 }
 function bulb(grp,cx,cy,h,r=3){ return sph(grp,cx,cy,h,r,M.glow,{cast:false,seg:12,seg2:8}); }
-function solid(x1,x2,y1,y2,h1,h2){ if(COLL_ON) COLL.push({x1:m(x1),x2:m(x2),z1:m(y1-OY),z2:m(y2-OY),y1:m(h1),y2:m(h2)}); }
+function solid(x1,x2,y1,y2,h1,h2){ if(COLL_ON) COLL.push({x1:m(x1),x2:m(x2),z1:m(y1-OY),z2:m(y2-OY),y1:m(h1),y2:m(h2),v:COLL_TAG}); }
 function wallBox(grp,face,pos,d1,d2,a1,a2,h1,h2,mt,o){
   if(face==='E') return box(grp,pos+d1,pos+d2,a1,a2,h1,h2,mt,o);
   if(face==='W') return box(grp,pos-d2,pos-d1,a1,a2,h1,h2,mt,o);
@@ -1036,7 +1038,7 @@ function plantS(grp,cx,cy,b,kind,s,P,potKind){
       leafInst(L,'fig',cx+Math.sin(yaw)*rr,cy+Math.cos(yaw)*rr,top+(3+R()*9)*s,(4+R()*2)*s,yaw,Math.PI/2-(.3+R()*.8),0,C); }
   }
   leafMesh(grp,L);
-  REC.push({x1:cx-potR,x2:cx+potR,y1:cy-potR,y2:cy+potR,h1:b,h2:top,k:'plant',st:CURST});
+  REC.push({x1:cx-potR,x2:cx+potR,y1:cy-potR,y2:cy+potR,h1:b,h2:top,k:'plant',st:CURST,v:COLL_TAG});
 }
 function stemsS(grp,cx,cy,base,n,len,hsl,seed){ // eucalyptus / olive branches in a vase
   const R=rng(seed), L=[], C=new THREE.Color();
@@ -1081,7 +1083,7 @@ function drape(grp,x1,x2,y1,y2,b,h,P){
   for(let i=0;i<uv.count;i++) uv.setXY(i,uv.getX(i)*L/30,uv.getY(i)*h/30);
   g.computeVertexNormals(); const mesh=new THREE.Mesh(g,P.drape); mesh.castShadow=true; mesh.receiveShadow=true;
   mesh.position.set(m((x1+x2)/2),m(b+h/2),m((y1+y2)/2-OY)); if(alongY) mesh.rotation.y=Math.PI/2; grp.add(mesh);
-  REC.push({x1,x2,y1,y2,h1:b,h2:b+h,k:'drape',st:CURST});
+  REC.push({x1,x2,y1,y2,h1:b,h2:b+h,k:'drape',st:CURST,v:COLL_TAG});
 }
 function artPiece(grp,face,pos,a1,a2,h1,h2,P,idx){
   const st=P.st, d=st==='med'?3:st==='scandi'?2.5:2.2, fw=st==='med'?2.2:st==='scandi'?2:1.8;
@@ -1760,38 +1762,97 @@ function kitchenStyle(st,P){
 /* ---- kitchen after the supplied design (kitchen.jpeg), dressed in each style ---- */
 function kitchenJ(g,P,st){
   const K=kitchenStyle(st,P), T=K.tall, [fA,fB]=frontMats(st), CT=K.counter||P.counter, CB=K.cab||P.cab;
-  const knobN=(x1,x2,h1,h2,door)=>{ if(K.knobs) sph(g,door?x2-7:(x1+x2)/2,788.4,door?h2-9:(h1+h2)/2,1.5,M.brass,{seg:10,seg2:8}); };
-  // west tall wall, facing the room: fridge with open shelves above, pantry, coffee nook
-  bx(g,[465,535,618.9,624],0,260,T,{coll:1});
-  bx(g,[465,535,624,714],185,260,T,{coll:1}); for(const h of [210,235]) bx(g,[468,534,625,713],h-2.4,h,T);
-  bx(g,[466,533,626,712],0,4,M.black,{coll:1}); bx(g,[466,533,626,712],4,180,K.fridge,{coll:1,round:1.2});
-  bx(g,[533,533.5,668.7,669.3],72,179,M.black,{cast:false}); bx(g,[533,533.5,626.5,711.5],70,71,M.black,{cast:false});
-  for(const y of [664.5,673.5]) bx(g,[533.5,536,y-1,y+1],100,168,K.fridgeH); bx(g,[533.5,536,640,698],61,63,K.fridgeH);
-  { vaseS(g,490,640,210,'round',P.cer2,.9); vaseS(g,505,660,210,'tall',P.cer1,.7); lathe(g,500,690,210,[[0,0],[5,0],[6,10],[4,17],[4.6,19],[0,19]],P.cer2);
-    vaseS(g,492,650,235,'bowl',P.cer1,.7); for(let i=0;i<4;i++) lathe(g,500,690,235+i*1.5,PLATE,P.cer2,{cast:false,seg:28}); vaseS(g,505,672,235,'bottle',P.cer2,.6); }
-  bx(g,[465,535,714,774],10,260,T,{coll:1}); bx(g,[467,533,714,774],0,10,K.plinth,{coll:1});
-  bx(g,[535,535.4,743.8,744.2],12,258,M.black,{cast:false});
-  bx(g,[535.4,537.6,738,740],K.pullH[0],K.pullH[1],K.pull); bx(g,[535.4,537.6,748,750],K.pullH[0],K.pullH[1],K.pull);
-  bx(g,[465,535,774,854.3],0,12,K.plinth,{coll:1}); bx(g,[465,534,774,854.3],12,86,CB,{coll:1});
-  frontE(g,775,813.5,534,12,85.6,fA); frontE(g,814.5,853.3,534,12,85.6,fB);
-  if(K.knobs) for(const y of [806,822]) sph(g,535.6,y,77,1.5,M.brass,{seg:10,seg2:8});
-  bx(g,[465,536,774,854.3],86,90,CT);
-  bx(g,[465,468,774,854.3],90,146,T); bx(g,[465,535,774,777],90,146,T); bx(g,[465,535,851.3,854.3],90,146,T);
-  bx(g,[465,535,774,854.3],146,260,T,{coll:1}); bx(g,[535,535.4,813.8,814.2],148,258,M.black,{cast:false});
-  bx(g,[470,532,778,850],145.2,145.8,M.led,{cast:false});
-  bx(g,[478,510,786,818],90,124,K.esp,{round:1.5}); bx(g,[510,516,794,810],106,110,M.black); lathe(g,519,802,92,[[0,0],[2.6,0],[3.2,6],[2.9,6],[2.4,.5],[0,.5]],P.cer2);
-  cyl(g,494,836,90,116,6,M.black,{seg:20}); cyl(g,494,836,116,126,4.5,M.glass,{seg:16}); vaseS(g,520,842,90,'jar',P.cer2,.6);
+  const knobN=(gr,x1,x2,h1,h2,door)=>{ if(K.knobs) sph(gr,door?x2-7:(x1+x2)/2,788.4,door?h2-9:(h1+h2)/2,1.5,M.brass,{seg:10,seg2:8}); };
+  // two switchable versions of the west end: A = original tall wall, B = smaller fridge + walk-in pantry (mezave)
+  const gA=new THREE.Group(), gB=new THREE.Group(); g.add(gA,gB); gB.visible=false; PANTRY_VARIANTS.push({A:gA,B:gB});
+  const keepTag=COLL_TAG;
+  const fridge=(gr,y1,y2)=>{ const yc=(y1+y2)/2;
+    bx(gr,[466,533,y1+2,y2-2],0,4,M.black,{coll:1}); bx(gr,[466,533,y1+2,y2-2],4,180,K.fridge,{coll:1,round:1.2});
+    bx(gr,[533,533.5,yc-.3,yc+.3],72,179,M.black,{cast:false}); bx(gr,[533,533.5,y1+2.5,y2-2.5],70,71,M.black,{cast:false});
+    for(const y of [yc-4.5,yc+4.5]) bx(gr,[533.5,536,y-1,y+1],100,168,K.fridgeH); bx(gr,[533.5,536,yc-(y2-y1)*.32,yc+(y2-y1)*.32],61,63,K.fridgeH);
+    bx(gr,[465,535,y1,y2],185,260,T,{coll:1}); for(const h of [210,235]) bx(gr,[468,534,y1+1,y2-1],h-2.4,h,T); };
+  bx(g,[465,535,618.9,624],0,260,T,{coll:1});                                   // end panel (both versions)
+
+  /* ---------- A: original — 90 cm fridge, tall pantry cabinet, coffee nook, base run from the corner ---------- */
+  COLL_TAG='A';
+  fridge(gA,624,714);
+  { vaseS(gA,490,640,210,'round',P.cer2,.9); vaseS(gA,505,660,210,'tall',P.cer1,.7); lathe(gA,500,690,210,[[0,0],[5,0],[6,10],[4,17],[4.6,19],[0,19]],P.cer2);
+    vaseS(gA,492,650,235,'bowl',P.cer1,.7); for(let i=0;i<4;i++) lathe(gA,500,690,235+i*1.5,PLATE,P.cer2,{cast:false,seg:28}); vaseS(gA,505,672,235,'bottle',P.cer2,.6); }
+  bx(gA,[465,535,714,774],10,260,T,{coll:1}); bx(gA,[467,533,714,774],0,10,K.plinth,{coll:1});
+  bx(gA,[535,535.4,743.8,744.2],12,258,M.black,{cast:false});
+  bx(gA,[535.4,537.6,738,740],K.pullH[0],K.pullH[1],K.pull); bx(gA,[535.4,537.6,748,750],K.pullH[0],K.pullH[1],K.pull);
+  bx(gA,[465,535,774,854.3],0,12,K.plinth,{coll:1}); bx(gA,[465,534,774,854.3],12,86,CB,{coll:1});
+  frontE(gA,775,813.5,534,12,85.6,fA); frontE(gA,814.5,853.3,534,12,85.6,fB);
+  if(K.knobs) for(const y of [806,822]) sph(gA,535.6,y,77,1.5,M.brass,{seg:10,seg2:8});
+  bx(gA,[465,536,774,854.3],86,90,CT);
+  bx(gA,[465,468,774,854.3],90,146,T); bx(gA,[465,535,774,777],90,146,T); bx(gA,[465,535,851.3,854.3],90,146,T);
+  bx(gA,[465,535,774,854.3],146,260,T,{coll:1}); bx(gA,[535,535.4,813.8,814.2],148,258,M.black,{cast:false});
+  bx(gA,[470,532,778,850],145.2,145.8,M.led,{cast:false});
+  bx(gA,[478,510,786,818],90,124,K.esp,{round:1.5}); bx(gA,[510,516,794,810],106,110,M.black); lathe(gA,519,802,92,[[0,0],[2.6,0],[3.2,6],[2.9,6],[2.4,.5],[0,.5]],P.cer2);
+  cyl(gA,494,836,90,116,6,M.black,{seg:20}); cyl(gA,494,836,116,126,4.5,M.glass,{seg:16}); vaseS(gA,520,842,90,'jar',P.cer2,.6);
+  bx(gA,[535,1005,796,854.3],0,12,K.plinth,{coll:1}); bx(gA,[535,1005,790,854.3],12,86,CB,{coll:1});
+  frontN(gA,535,610,790,12,86,fA); knobN(gA,535,610,12,86,true);
+  bx(gA,[533,1005,786,854.3],86,89,CT,{round:.3});
+  bx(gA,[465,535,618.9,854.3],260,CEIL,T);
+  for(const y1 of [618.9,714,774]) bx(gA,[535,535.4,y1+.5,y1+1],260,CEIL-.5,M.black,{cast:false});
+  bx(gA,[535,535.4,618.9,854.3],259.7,260.2,M.black,{cast:false});
+
+  /* ---------- B: 70 cm fridge + walk-in pantry between the fridge and the sink wall ---------- */
+  // pantry room: inside 95 × 152 cm (x 465–560, y 702–854); joinery-clad walls; 76 cm pocket door that slides away as you approach
+  COLL_TAG='B';
+  fridge(gB,624,694);
+  vaseS(gB,492,640,210,'round',P.cer2,.85); vaseS(gB,512,672,210,'tall',P.cer1,.65);
+  for(let i=0;i<4;i++) lathe(gB,500,660,235+i*1.5,PLATE,P.cer2,{cast:false,seg:28});
+  bx(gB,[465,535,618.9,694],260,CEIL,T);
+  bx(gB,[535,535.4,619.4,619.9],260,CEIL-.5,M.black,{cast:false}); bx(gB,[535,535.4,618.9,694],259.7,260.2,M.black,{cast:false});
+  bx(gB,[465,572,694,702],0,CEIL,T,{coll:1});                                   // north wall (beside the fridge)
+  bx(gB,[560,572,778,854.3],0,CEIL,T,{coll:1});                                 // east wall, holds the pocket for the door
+  bx(gB,[560,572,702,778],210,CEIL,T);                                          // head over the door
+  bx(gB,[572,572.4,701.5,778.5],208,210,M.black,{cast:false});                  // shadow-gap reveal round the opening
+  bx(gB,[572,572.4,701.5,702.5],0,210,M.black,{cast:false}); bx(gB,[572,572.4,777.5,778.5],0,210,M.black,{cast:false});
+  { const mover=new THREE.Group(); gB.add(mover);
+    bx(mover,[564.5,567.5,703,777],1,208,T); bx(mover,[567.5,569,706,708],95,155,K.pull); bx(mover,[563,564.5,706,708],95,155,K.pull);
+    DOORS.push({kind:'slide',obj:mover,axis:'z',open:m(72),cur:0,cx:m(566),cz:m(740-OY),b:0,name:'Pantry door'}); }
+  // kitchen base run now starts at the pantry wall
+  bx(gB,[572,1005,796,854.3],0,12,K.plinth,{coll:1}); bx(gB,[572,1005,790,854.3],12,86,CB,{coll:1});
+  frontN(gB,572,610,790,12,86,fA); knobN(gB,572,610,12,86,true);
+  bx(gB,[572,1005,786,854.3],86,89,CT,{round:.3});
+  // inside: tall shelving on the north and west walls, coffee counter on the south wall
+  const R=rng(911+st.length);
+  const shelves=(x1,x2,y1,y2)=>{ bx(gB,[x1,x2,y1,y2],0,8,K.plinth,{coll:1});
+    for(const h of [8,48,88,128,168,208,248]) bx(gB,[x1,x2,y1,y2],h,h+2.5,T);
+    if(x2-x1<y2-y1){ bx(gB,[x1,x2,y1,y1+2],0,250.5,T); bx(gB,[x1,x2,y2-2,y2],0,250.5,T); } else { bx(gB,[x1,x1+2,y1,y2],0,250.5,T); bx(gB,[x2-2,x2,y1,y2],0,250.5,T); }
+    solid(x1,x2,y1,y2,0,250); };
+  shelves(465,528,702,732); shelves(465,495,732,854.3);   // north unit stops short of the door so the 76 cm opening stays clear
+  const jar=(x,y,h,fill)=>{ const hj=13+R()*7; cyl(gB,x,y,h,h+hj,4.6,M.glass,{cast:false,seg:16}); cyl(gB,x,y,h+.4,h+hj*.72,4.1,fill,{seg:14}); cyl(gB,x,y,h+hj,h+hj+2,4.8,T,{seg:16}); };
+  const fills=[FOOD.pasta,FOOD.beans,FOOD.rice,FOOD.coffee];
+  for(const h of [50.5,90.5,130.5]) for(let x=473;x<524;x+=12) jar(x,717+R()*3,h,fills[Math.floor(R()*4)]);   // north: jars
+  for(const h of [170.5,210.5]) for(let x=470;x<516;){ const w=12+R()*10, hh=14+R()*14, c=P.bookMats[Math.floor(R()*P.bookMats.length)]; bx(gB,[x,x+w,706,728],h,h+hh,c,{round:.8}); x+=w+2; }
+  for(const h of [10.5,50.5,90.5]) for(let y=740;y<840;y+=26) bx(gB,[468,493,y,y+23],h,h+(h<20?30:20),P.cord,{round:2});   // west: woven baskets
+  for(const h of [130.5,170.5]) for(let y=738;y<848;y+=10) vaseS(gB,481,y,h,R()<.5?'bottle':'jar',R()<.4?FOOD.oil:P.cer2,.7+R()*.2);
+  for(const x of [482,512]) for(let i=0;i<3;i++) lathe(gB,x,716,250.5+i*1.5,PLATE,P.cer2,{cast:false,seg:24});
+  // coffee counter (south wall): drawers, counter, espresso machine, grinder, mugs on two shelves above
+  bx(gB,[495,560,826,854.3],0,10,K.plinth,{coll:1}); bx(gB,[495,560,826,854.3],10,86,CB,{coll:1});
+  frontN(gB,495,560,826,10,48,fA); frontN(gB,495,560,826,49,86,fB);
+  if(K.knobs){ sph(gB,527.5,824.4,40,1.5,M.brass,{seg:10,seg2:8}); sph(gB,527.5,824.4,78,1.5,M.brass,{seg:10,seg2:8}); }
+  bx(gB,[494,560,824,854.3],86,90,CT);
+  bx(gB,[500,530,830,852],90,124,K.esp,{round:1.5}); bx(gB,[507,523,825,830],106,110,M.black); lathe(gB,515,827,92,[[0,0],[2.6,0],[3.2,6],[2.9,6],[2.4,.5],[0,.5]],P.cer2);
+  cyl(gB,542,842,90,116,6,M.black,{seg:20}); cyl(gB,542,842,116,126,4.5,M.glass,{seg:16}); vaseS(gB,554,846,90,'jar',P.cer2,.55);
+  for(const h of [130,168]){ bx(gB,[495,560,836,854.3],h-2.5,h,T); bx(gB,[497,558,838,839],h-3.1,h-2.5,M.led,{cast:false});
+    for(let x=501;x<556;x+=10.5) cyl(gB,x,846,h,h+(h<150?9:11),3.6,(Math.floor(x)%2)?P.cer1:P.cer2,{seg:14}); }
+  cyl(gB,512.5,778,CEIL-.8,CEIL,14,M.led,{cast:false,seg:32});                      // ceiling light
+  COLL_TAG=keepTag;
+
+  /* ---------- shared by both versions ---------- */
   // oven column at the east end: inner drawers, oven, combi microwave, wood above
   bx(g,[1005,1065.1,790,854.3],0,10,K.plinth,{coll:1}); bx(g,[1005,1065.1,790,854.3],10,260,T,{coll:1});
-  frontN(g,1006,1064,790,12,48.5,fA); frontN(g,1006,1064,790,49.5,87,fB); knobN(1006,1064,12,48.5); knobN(1006,1064,49.5,87);
+  frontN(g,1006,1064,790,12,48.5,fA); frontN(g,1006,1064,790,49.5,87,fB); knobN(g,1006,1064,12,48.5); knobN(g,1006,1064,49.5,87);
   for(const [h1,h2] of [[90,150],[154,198]]){ bx(g,[1008,1062,788.8,790],h1,h2,K.app); bx(g,[1011,1059,788.4,788.8],h1+4,h2-11,M.screen);
     bx(g,[1013,1057,786.6,788.4],h2-9,h2-7,K.appH); bx(g,[1011,1059,788.4,788.8],h2-6,h2-2,M.black); }
   bx(g,[1034.8,1035.2,789.5,790],202,258,M.black,{cast:false});
-  // base run: sink doors, dishwasher, three-drawer stacks under the hob
-  bx(g,[535,1005,796,854.3],0,12,K.plinth,{coll:1}); bx(g,[535,1005,790,854.3],12,86,CB,{coll:1});
-  const cols=[[535,610,[[12,86]]],[610,686,[[12,86]]],[686,746,[[12,86]]],[746,811,0],[811,876,0],[876,941,0],[941,1005,0]];
-  cols.forEach(([x1,x2,hs],i)=>{ for(const [h1,h2] of (hs||[[12,40],[40,63],[63,86]])){ frontN(g,x1,x2,790,h1,h2,i%2?fB:fA); if(i!==2) knobN(x1,x2,h1,h2,!!hs); } });
-  bx(g,[533,1005,786,854.3],86,89,CT,{round:.3});
+  // base-run fronts from the sink onward: sink doors, dishwasher, three-drawer stacks under the hob
+  const cols=[[610,686,[[12,86]]],[686,746,[[12,86]]],[746,811,0],[811,876,0],[876,941,0],[941,1005,0]];
+  cols.forEach(([x1,x2,hs],i)=>{ for(const [h1,h2] of (hs||[[12,40],[40,63],[63,86]])){ frontN(g,x1,x2,790,h1,h2,i%2?fA:fB); if(i!==1) knobN(g,x1,x2,h1,h2,!!hs); } });
   bx(g,[624,686,796,846],88.4,89.3,M.inox); bx(g,[628,682,800,842],88.6,89.4,M.black,{cast:false});
   tubePath(g,[[655,850,89],[655,850,128],[655,844,137],[655,835,135],[655,831,123]],1.2,K.tap,{seg:28}); cyl(g,666,849,89,97,1.1,K.tap);
   if(K.hob==='induction'){ bx(g,[853,925,798,848],89,89.7,M.screen,{round:.3});
@@ -1804,10 +1865,7 @@ function kitchenJ(g,P,st){
   booksS(g,996,1004,818,848,89,77,P.cfg.books);
   for(const x of [700,713,726]) plantS(g,x,842,89,'herb',1.15,P);
   vaseS(g,840,846,89,'bottle',FOOD.oil,.9);
-  // tall units run to the house's own flat ceiling
-  bx(g,[465,535,618.9,854.3],260,CEIL,T); bx(g,[1005,1065.1,790,854.3],260,CEIL,T);
-  for(const y1 of [618.9,714,774]) bx(g,[535,535.4,y1+.5,y1+1],260,CEIL-.5,M.black,{cast:false});
-  bx(g,[535,535.4,618.9,854.3],259.7,260.2,M.black,{cast:false}); bx(g,[1005,1065.1,789.6,790],259.7,260.2,M.black,{cast:false});
+  bx(g,[1005,1065.1,790,854.3],260,CEIL,T); bx(g,[1005,1065.1,789.6,790],259.7,260.2,M.black,{cast:false});
 }
 // build a piece at the origin facing south, then turn it to face plan direction f and place it at (cx,cy)
 function rotPiece(grp,cx,cy,f,fn){
@@ -1826,7 +1884,7 @@ function roundTableS(grp,cx,cy,R,b,st,P){
 }
 function roundRug(grp,cx,cy,r,b,mt){
   const mesh=new THREE.Mesh(new THREE.CylinderGeometry(m(r),m(r),m(1.2),72),mt); mesh.position.set(m(cx),m(b+.6),m(cy-OY));
-  mesh.receiveShadow=true; grp.add(mesh); REC.push({x1:cx-r,x2:cx+r,y1:cy-r,y2:cy+r,h1:b,h2:b+1.2,k:'rug',st:CURST}); }
+  mesh.receiveShadow=true; grp.add(mesh); REC.push({x1:cx-r,x2:cx+r,y1:cy-r,y2:cy+r,h1:b,h2:b+1.2,k:'rug',st:CURST,v:COLL_TAG}); }
 const BELL=[[2,27],[7,26],[12,21],[15,13],[17,5],[19,1],[20,0],[19.3,0],[18.2,1.2],[16.3,5],[14.3,12.6],[11.3,20.2],[6.6,25.2],[0,25.4]];
 
 function shelfUnitS(grp,r,b,h,shelves,st,P,seed){
@@ -2178,6 +2236,7 @@ window.addEventListener('keydown',e=>{ keys[e.code]=true;
   if(TR.on&&['Escape','KeyV','KeyT'].includes(e.code)){ stopTour(e.code==='KeyV'?'doll':'walk'); return; }
   if(e.code==='KeyT'){ startTour(); return; }
   if(e.code==='KeyM') toggleMusic();
+  if(e.code==='KeyP') setPantry(!PANTRY,true);
   if(e.code==='KeyV') setMode(mode==='walk'?'doll':'walk');
   if(e.code==='KeyL') setLamps(lampMode==='auto'?'on':lampMode==='on'?'off':'auto');
   if(e.code==='BracketLeft'||e.code==='BracketRight'){ setTime(TOD.target+(e.code==='BracketLeft'?-0.25:0.25)); }
@@ -2211,6 +2270,20 @@ function setLamps(md){ lampMode=md; TOD.force=true;
 viewBtn.addEventListener('click',()=>{ if(TR.on){ stopTour('doll'); return; } setMode(mode==='walk'?'doll':'walk'); if(mode==='walk') lock(); });
 floorsEl.querySelectorAll('button').forEach(bt=>bt.addEventListener('click',()=>{ floorSel=bt.dataset.f;
   floorsEl.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===bt)); applyVis(); }));
+let pantryLight=null;
+try{ pantryLight=new THREE.PointLight(0xffefd8,0,2.6,2); pantryLight.position.set(m(512),m(235),m(778-OY)); scene.add(pantryLight); }catch(e){ issue('Pantry light',e); }
+function showToast(t,d){ document.getElementById('toastT').textContent=t; document.getElementById('toastD').textContent=d;
+  const el=document.getElementById('toast'); el.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove('show'),2600); }
+function setPantry(on,announce){
+  PANTRY=on; PANTRY_VARIANTS.forEach(v=>{ v.A.visible=!on; v.B.visible=on; });
+  if(pantryLight) pantryLight.intensity=on?3:0;
+  const b=document.getElementById('pantryBtn'); b.textContent=on?'Pantry: on':'Pantry: off'; b.classList.toggle('on',on); b.setAttribute('aria-pressed',String(on));
+  const X=P.pos.x*100, Y=P.pos.z*100+OY;                 // never leave the visitor standing inside a wall or cabinet
+  if(P.pos.y<1&&X>458&&X<578&&Y>688&&Y<860){ P.pos.x=m(618); P.pos.z=m(740-OY); }
+  renderer.shadowMap.needsUpdate=true;
+  if(announce) showToast(on?'Walk-in pantry':'Original kitchen',on?'70 cm fridge and a walk-in pantry with the coffee station. Walk up to the wood wall: the door slides open.':'90 cm fridge, tall pantry cabinet and the coffee nook on the kitchen wall');
+}
+document.getElementById('pantryBtn').addEventListener('click',()=>setPantry(!PANTRY,true));
 document.getElementById('lampBtn').addEventListener('click',()=>setLamps(lampMode==='auto'?'on':lampMode==='on'?'off':'auto'));
 const todIn=document.getElementById('todRange');
 function setTime(h){ TOD.target=THREE.MathUtils.clamp(h,6.5,21.5); todIn.value=String(TOD.target); }
@@ -2252,6 +2325,7 @@ function collide(px,pz,feet){
   const R=0.24;
   for(let it=0;it<2;it++) for(const c of COLL){
     if(c.y2<=feet+0.3||c.y1>=feet+1.75) continue;
+    if(c.v&&((c.v==='A')===PANTRY)) continue;            // pantry on/off switches which kitchen walls exist
     const qx=Math.max(c.x1,Math.min(px,c.x2)), qz=Math.max(c.z1,Math.min(pz,c.z2));
     const dx=px-qx, dz=pz-qz, d2=dx*dx+dz*dz;
     if(d2>=R*R) continue;

@@ -57,6 +57,15 @@
     color:var(--muted);font-size:15px;z-index:5}
   .hide{display:none!important}
   #toast{bottom:150px}
+  #tourCard{position:fixed;left:50%;bottom:152px;transform:translate(-50%,10px);padding:12px 18px 13px;width:min(440px,calc(100vw - 32px));
+    text-align:center;opacity:0;transition:opacity .6s,transform .6s;pointer-events:none}
+  #tourCard.show{opacity:1;transform:translate(-50%,0)}
+  #tourCard small{display:block;color:var(--muted);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+  #tourCard b{display:block;font-size:19px;margin:2px 0 1px}
+  #tourCard span{display:block;color:var(--accent);font-size:13px;font-variant-numeric:tabular-nums}
+  #tourCard p{margin:6px 0 0;font-size:13.5px;line-height:1.4}
+  body.touring #room, body.touring #help, body.touring #cross{display:none}
+  #tourBtn.on{background:#c0573d;border-color:#c0573d;color:#fff}
   #tod{position:fixed;left:50%;bottom:60px;transform:translateX(-50%);padding:9px 16px 6px;width:min(480px,calc(100vw - 32px))}
   #tod .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:12.5px;color:var(--muted)}
   #tod .top b{color:var(--ink);font-size:14px;font-variant-numeric:tabular-nums;margin-right:6px}
@@ -68,7 +77,7 @@
   #tod .ticks{position:relative;height:18px}
   #tod .ticks button{position:absolute;top:0;transform:translateX(-50%);border:none;background:none;padding:1px 4px;color:var(--muted);font-size:11.5px;cursor:pointer}
   #tod .ticks button:hover{color:var(--ink)}
-  @media (max-width:720px){ #title{display:none} #room{top:auto;bottom:150px} #toast{bottom:200px} .seg button{padding:6px 7px;font-size:13px} #help{display:none} #tod{bottom:16px} }
+  @media (max-width:720px){ #title{display:none} #room{top:auto;bottom:150px} #toast{bottom:200px} .seg button{padding:6px 7px;font-size:13px} #help{display:none} #tod{bottom:16px} #tourCard{bottom:112px} }
 </style>
 
 </head>
@@ -83,7 +92,8 @@
     <button data-s="scandi" class="on" title="Scandinavian (2)">Scandinavian</button>
     <button data-s="wabi" title="Wabi-sabi (3)">Wabi-sabi</button>
   </div>
-  <button id="viewBtn" class="primary">Dollhouse view</button>
+  <button id="tourBtn" class="primary" title="Guided tour of every room (T)">▶ Start Tour</button>
+  <button id="viewBtn">Dollhouse view</button>
   <div id="floors" hidden>
     <button data-f="all" class="on">Both floors</button>
     <button data-f="ground">Ground</button>
@@ -94,28 +104,32 @@
   </select>
   <label class="exp">Light <input id="exp" type="range" min="0.4" max="2.2" step="0.05" value="1"></label>
   <button id="lampBtn" class="on" title="Lamps and ceiling lights: auto / on / off (L)">Lamps: auto</button>
+  <button id="musicBtn" class="on" title="Background music on / off (M)" aria-pressed="true">♪ Music on</button>
 </div>
 <div id="cross"></div>
+<div id="tourCard" class="panel" aria-live="polite"><small id="tcStep"></small><b id="tcName"></b><span id="tcSize"></span><p id="tcPoint"></p></div>
 <div id="toast" class="panel"><b id="toastT"></b><span id="toastD"></span></div>
 <div id="tod" class="panel" role="group" aria-label="Time of day">
   <div class="top"><span><b id="todTime">17:00</b><span id="todPhase">Golden hour</span></span><span>Time of day</span></div>
   <input id="todRange" type="range" min="6.5" max="21.5" step="0.05" value="17" aria-label="Time of day, 6:30 to 21:30">
   <div class="ticks"><button data-h="8" style="left:10%">Morning</button><button data-h="12.5" style="left:40%">Noon</button><button data-h="17.9" style="left:76%">Sunset</button><button data-h="20.6" style="left:94%">Night</button></div>
 </div>
-<div id="help" class="panel"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · mouse look · <kbd>Shift</kbd> faster · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> style · <kbd>V</kbd> dollhouse · <kbd>[</kbd><kbd>]</kbd> time of day · <kbd>L</kbd> lamps · <kbd>Esc</kbd> free the mouse</div>
+<div id="help" class="panel"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · mouse look · <kbd>Shift</kbd> faster · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> style · <kbd>T</kbd> guided tour · <kbd>V</kbd> dollhouse · <kbd>[</kbd><kbd>]</kbd> time of day · <kbd>L</kbd> lamps · <kbd>M</kbd> music · <kbd>Esc</kbd> free the mouse</div>
 <div id="overlay">
   <div class="card panel">
     <h1>Model H walkthrough</h1>
     <p>Tour of the Mor residence, furnished for listing, from morning light to night. Every wall, door, window and stair step is placed from the architect's CAD plans at true scale.</p>
     <ul>
-      <li>You start on the street to the east. Walk west along the south path to the front porch.</li>
+      <li><b>Start Tour</b> walks you through every room with a short note in each, to soft music, and ends above the whole home.</li>
+      <li>Or walk freely: you start on the street to the east. Walk west along the south path to the front porch.</li>
       <li>Doors open as you approach them. Stairs climb on their own as you walk onto them.</li>
       <li>Press <b>V</b> or the Dollhouse button for a roof-off view. Double-click any floor there to walk from that spot.</li>
       <li>Drag the <b>time of day</b> slider at the bottom from morning through sunset to night (or press <b>[</b> and <b>]</b>). Lamps and ceiling lights come on by themselves after dark.</li>
       <li>Switch the whole interior between <b>Modern Mediterranean</b>, <b>Scandinavian</b> and <b>Wabi-sabi</b> with the style buttons or keys <b>1 2 3</b>. You stay where you are.</li>
     </ul>
     <div class="row">
-      <button id="startBtn" class="primary">Start the tour</button>
+      <button id="tourStartBtn" class="primary">▶ Start Tour</button>
+      <button id="startBtn">Walk freely</button>
       <button id="dollBtn">Open dollhouse view</button>
     </div>
   </div>
@@ -2130,7 +2144,7 @@ setSpot(0);
 
 const gotoSel=document.getElementById('goto');
 SPOTS.forEach((s,i)=>{ const o=document.createElement('option'); o.value=String(i); o.textContent=s[0]; gotoSel.appendChild(o); });
-gotoSel.addEventListener('change',()=>{ if(gotoSel.value==='') return; setSpot(+gotoSel.value); gotoSel.value=''; setMode('walk'); lock(); });
+gotoSel.addEventListener('change',()=>{ if(gotoSel.value==='') return; if(TR.on){ endTourUI(); hideCard(); musicStop(1.5); } setSpot(+gotoSel.value); gotoSel.value=''; setMode('walk'); lock(); });
 
 const canvas=renderer.domElement;
 function lock(){ if(mode!=='walk') return; try{ const p=canvas.requestPointerLock&&canvas.requestPointerLock(); if(p&&p.catch) p.catch(()=>{}); }catch(e){} }
@@ -2139,6 +2153,7 @@ let drag=null;
 canvas.addEventListener('mousedown',e=>{ drag={x:e.clientX,y:e.clientY,b:e.button}; if(mode==='walk'&&started&&!isLocked()&&e.button===0) lock(); });
 window.addEventListener('mouseup',()=>{ drag=null; });
 window.addEventListener('mousemove',e=>{
+  if(mode==='tour') return;
   if(mode==='walk'){
     let dx=0,dy=0; if(isLocked()){dx=e.movementX;dy=e.movementY;} else if(drag){dx=e.clientX-drag.x;dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;}
     P.yaw-=dx*0.0022; P.pitch=THREE.MathUtils.clamp(P.pitch-dy*0.0022,-1.45,1.45);
@@ -2160,6 +2175,9 @@ canvas.addEventListener('dblclick',e=>{
   if(h){ P.pos.set(h.point.x,h.point.y,h.point.z); P.yaw=DH.theta+Math.PI; P.pitch=-.05; P.eyeY=h.point.y+P.eye; setMode('walk'); lock(); }
 });
 window.addEventListener('keydown',e=>{ keys[e.code]=true;
+  if(TR.on&&['Escape','KeyV','KeyT'].includes(e.code)){ stopTour(e.code==='KeyV'?'doll':'walk'); return; }
+  if(e.code==='KeyT'){ startTour(); return; }
+  if(e.code==='KeyM') toggleMusic();
   if(e.code==='KeyV') setMode(mode==='walk'?'doll':'walk');
   if(e.code==='KeyL') setLamps(lampMode==='auto'?'on':lampMode==='on'?'off':'auto');
   if(e.code==='BracketLeft'||e.code==='BracketRight'){ setTime(TOD.target+(e.code==='BracketLeft'?-0.25:0.25)); }
@@ -2190,7 +2208,7 @@ function applyVis(){
 }
 function setLamps(md){ lampMode=md; TOD.force=true;
   const b=document.getElementById('lampBtn'); b.textContent='Lamps: '+md; b.classList.toggle('on',md!=='off'); }
-viewBtn.addEventListener('click',()=>{ setMode(mode==='walk'?'doll':'walk'); if(mode==='walk') lock(); });
+viewBtn.addEventListener('click',()=>{ if(TR.on){ stopTour('doll'); return; } setMode(mode==='walk'?'doll':'walk'); if(mode==='walk') lock(); });
 floorsEl.querySelectorAll('button').forEach(bt=>bt.addEventListener('click',()=>{ floorSel=bt.dataset.f;
   floorsEl.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===bt)); applyVis(); }));
 document.getElementById('lampBtn').addEventListener('click',()=>setLamps(lampMode==='auto'?'on':lampMode==='on'?'off':'auto'));
@@ -2286,7 +2304,7 @@ function stepDoll(){
 function stepDoors(dt){
   let moved=false;
   for(const d of DOORS){
-    const near=Math.hypot(P.pos.x-d.cx,P.pos.z-d.cz)<1.75&&Math.abs(P.pos.y-d.b)<1.4&&mode==='walk';
+    const near=Math.hypot(P.pos.x-d.cx,P.pos.z-d.cz)<1.75&&Math.abs(P.pos.y-d.b)<1.4&&(mode==='walk'||mode==='tour');
     const target=near?1:0; const prev=d.cur;
     d.cur+= (target-d.cur)*(1-Math.exp(-dt*5)); if(Math.abs(target-d.cur)<0.002) d.cur=target;
     if(d.cur!==prev){ moved=true;
@@ -2296,6 +2314,158 @@ function stepDoors(dt){
   if(moved) renderer.shadowMap.needsUpdate=true;
 }
 const easeInOut=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+/* =====================================================================
+   GUIDED TOUR — a slow walk from the front door through every room,
+   pausing in each with its name, size and one selling point, then a rise
+   to the dollhouse view. Areas are measured from the model (net floor).
+   ===================================================================== */
+const TOUR_STOPS=[
+ {n:'Entry lounge',     ft:67,  m2:6.3,  via:[[380,890],[380,800],[380,745]], at:[360,690], look:[120,690], pt:'Wide 1.1 m front door opening into a calm, furnished entry'},
+ {n:'Living room',      ft:310, m2:28.8, via:[[330,600]], at:[300,450], look:[120,250], pt:'3.2 m sliding glass wall to the west patio: sunset light every evening'},
+ {n:'Kitchen & dining', ft:236, m2:21.9, via:[[430,505],[600,505],[800,540]], at:[870,630], look:[620,760], pt:'Full-height kitchen wall, 5.5 m of worktop and a side door to the driveway'},
+ {n:'Guest WC',         ft:26,  m2:2.4,  via:[[800,520]], at:[795,470], look:[960,470], pt:'Guest WC off the hall, finished with a feature tile wall'},
+ {n:'Safe room (mamad)',ft:104, m2:9.7,  via:[[780,420],[780,365]], at:[840,270], look:[990,170], pt:'Reinforced safe room that doubles as a guest room or den'},
+ {n:'Upstairs hall',    ft:69,  m2:6.4,  via:[[780,365],[780,470],[700,500],[665,470],[665,145],[610,130],[555,160],[555,395]], at:[600,450], look:[800,470], pt:'Oak U-stair with a glass balustrade over the stairwell'},
+ {n:'Family room',      ft:109, m2:10.1, via:[[500,430]], at:[410,360], look:[300,170], pt:'A second living space upstairs for TV, play or reading'},
+ {n:'Master bedroom',   ft:121, m2:11.2, via:[[452,470],[452,560]], at:[440,610], look:[290,740], pt:'Master suite with its own dressing room, en-suite and balcony'},
+ {n:'Walk-in dressing', ft:57,  m2:5.3,  via:[[480,690]], at:[570,720], look:[700,760], pt:'Walk-in dressing room, 2.2 m wide, right off the bedroom'},
+ {n:'Master en-suite',  ft:67,  m2:6.3,  via:[[470,690],[440,600],[420,575],[192,575],[192,530]], at:[192,470], look:[90,380], pt:'Walk-in shower with a half-height Allure Blue tile wall'},
+ {n:'Balcony',          ft:44,  m2:4.1,  via:[[192,560],[200,640],[195,693],[137,693]], at:[100,700], look:[-150,700], pt:'Private west-facing balcony for the sunset'},
+ {n:'Bedroom 2',        ft:97,  m2:9.0,  via:[[150,693],[200,640],[205,580],[300,575],[452,575],[452,500],[600,480],[783,480],[783,560]], at:[800,640], look:[960,780], pt:'Bright corner bedroom with south and east windows'},
+ {n:'Bathroom',         ft:51,  m2:4.7,  via:[[783,560],[783,474],[840,474]], at:[905,470], look:[1040,470], pt:'Family bathroom with a full-size bathtub'},
+ {n:'Home office',      ft:97,  m2:9.1,  via:[[840,474],[783,430],[783,355]], at:[805,280], look:[960,170], pt:'Quiet east-facing office with room to share'},
+];
+const TOUR_TOTAL_FT=1422, TOUR_V=85, TOUR_PAUSE=4.6, TOUR_RISE_T=6;   // cm/s, seconds
+const TPTS=[], TS_S=[], TSTOP_S=[];
+for(const s of TOUR_STOPS){ for(const p of s.via) TPTS.push(p); TPTS.push(s.at); TSTOP_S.push(TPTS.length-1); }
+{ let acc=0; TPTS.forEach((p,i)=>{ if(i) acc+=Math.hypot(p[0]-TPTS[i-1][0],p[1]-TPTS[i-1][1]); TS_S.push(acc); });
+  for(let i=0;i<TSTOP_S.length;i++) TSTOP_S[i]=TS_S[TSTOP_S[i]]; }
+const TOUR_LEN=TS_S[TS_S.length-1];
+function tourAt(s){ s=Math.max(0,Math.min(TOUR_LEN,s)); let lo=0,hi=TS_S.length-1;
+  while(hi-lo>1){ const mid=(lo+hi)>>1; if(TS_S[mid]<=s) lo=mid; else hi=mid; }
+  const a=TPTS[lo], b=TPTS[hi], L=TS_S[hi]-TS_S[lo]||1, t=(s-TS_S[lo])/L; return [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t]; }
+const yawTo=(from,to)=>Math.atan2(-(to[0]-from[0]),-(to[1]-from[1]));
+function lerpAngle(a,b,t){ let d=((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI; return a+d*t; }
+const TR={on:false,s:0,i:0,phase:'move',t:0,yaw:0}, _lk=new THREE.Vector3();
+const tourBtn=document.getElementById('tourBtn'), tourCard=document.getElementById('tourCard');
+function showCard(step,name,size,point){
+  document.getElementById('tcStep').textContent=step; document.getElementById('tcName').textContent=name;
+  document.getElementById('tcSize').textContent=size; document.getElementById('tcPoint').textContent=point; tourCard.classList.add('show'); }
+function hideCard(){ tourCard.classList.remove('show'); }
+function startTour(){
+  if(isLocked()) document.exitPointerLock();
+  overlay.classList.add('hide'); started=true; mode='tour'; floorSel='all';
+  floorsEl.hidden=true; floorsEl.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.f==='all'));
+  crossEl.classList.add('hide'); viewBtn.textContent='Dollhouse view';
+  Object.assign(TR,{on:true,s:0,i:0,phase:'move',t:0});
+  const p=tourAt(0), a=tourAt(130); P.pos.set(m(p[0]),0,m(p[1]-OY));
+  const gy=groundAt(P.pos.x,P.pos.z,1.0); P.pos.y=gy>-1e8?gy:0; P.vy=0; P.eyeY=P.pos.y+P.eye;
+  TR.yaw=P.yaw=yawTo(p,a); P.pitch=-0.06;
+  applyVis(); hideCard();
+  tourBtn.textContent='■ Stop tour'; tourBtn.classList.add('on'); document.body.classList.add('touring');
+  musicStart();
+}
+function endTourUI(){ TR.on=false; tourBtn.textContent='▶ Start Tour'; tourBtn.classList.remove('on'); document.body.classList.remove('touring'); }
+function stopTour(toMode='walk'){ if(!TR.on) return; endTourUI(); hideCard(); musicStop(2.5); setMode(toMode); }
+function stepTour(dt){
+  if(TR.phase==='rise'){ stepRise(dt); return; }
+  const target=TSTOP_S[TR.i];
+  if(TR.phase==='move'){
+    TR.t+=dt; const d=target-TR.s;
+    const v=TOUR_V*Math.min(1,.22+d/110)*Math.min(1,.25+TR.t*.6);      // ease out of each pause, ease into each stop
+    TR.s=Math.min(target,TR.s+v*dt);
+    if(target-TR.s<.5){ TR.s=target; TR.phase='pause'; TR.t=0; const S=TOUR_STOPS[TR.i];
+      showCard((TR.i+1)+' / '+TOUR_STOPS.length,S.n,'≈ '+S.ft+' sq ft  ·  '+S.m2.toFixed(1)+' m²',S.pt); }
+  } else if(TR.phase==='pause'){
+    TR.t+=dt;
+    if(TR.t>TOUR_PAUSE){ hideCard(); TR.i++; TR.t=0; if(TR.i>=TOUR_STOPS.length){ startRise(); return; } TR.phase='move'; }
+  }
+  const p=tourAt(TR.s);
+  P.pos.x=m(p[0]); P.pos.z=m(p[1]-OY);
+  const gy=groundAt(P.pos.x,P.pos.z,P.pos.y); if(gy>-1e8&&gy<P.pos.y+.45) P.pos.y=gy;
+  P.eyeY+=(P.pos.y+P.eye-P.eyeY)*(1-Math.exp(-dt*6));
+  // look ahead along the path; turn toward the room's best view while arriving and pausing
+  const S=TOUR_STOPS[Math.min(TR.i,TOUR_STOPS.length-1)], tgt=TSTOP_S[Math.min(TR.i,TSTOP_S.length-1)];
+  const ahead=tourAt(TR.s+130), moving=Math.hypot(ahead[0]-p[0],ahead[1]-p[1])>5;
+  const yMove=moving?yawTo(p,ahead):TR.yaw, yStop=yawTo(p,S.look);
+  const w=TR.phase==='pause'?1:THREE.MathUtils.clamp(1-(tgt-TR.s)/120,0,1);
+  TR.yaw=lerpAngle(TR.yaw,lerpAngle(yMove,yStop,w),1-Math.exp(-dt*2.2));
+  P.yaw=TR.yaw; P.pitch+=(-.06-P.pitch)*(1-Math.exp(-dt*2));
+  camera.position.set(P.pos.x,P.eyeY,P.pos.z); camera.rotation.set(P.pitch,P.yaw,0,'YXZ');
+}
+function startRise(){
+  TR.phase='rise'; TR.t=0; TR.p0=camera.position.clone();
+  TR.l0=TR.p0.clone().add(new THREE.Vector3(0,0,-2).applyEuler(camera.rotation));
+  DH.theta=-0.75; DH.phi=.42; DH.dist=21; DH.target.copy(CENTER);
+  const sp=Math.sin(DH.phi);
+  TR.p1=new THREE.Vector3(DH.target.x+DH.dist*sp*Math.sin(DH.theta),DH.target.y+DH.dist*Math.cos(DH.phi),DH.target.z+DH.dist*sp*Math.cos(DH.theta));
+  G.roof.visible=false; renderer.shadowMap.needsUpdate=true;
+  showCard('The whole home','Model H','≈ '+TOUR_TOTAL_FT.toLocaleString('en-US')+' sq ft of rooms on two floors',
+    'Master suite, second bedroom, home office and safe room · 2½ baths');
+}
+function stepRise(dt){
+  TR.t+=dt; const u=Math.min(1,TR.t/TOUR_RISE_T), e=easeInOut(u);
+  camera.position.lerpVectors(TR.p0,TR.p1,e); camera.position.y+=Math.sin(Math.PI*u)*1.5;
+  _lk.lerpVectors(TR.l0,DH.target,e); camera.lookAt(_lk);
+  if(u>=1){ endTourUI(); setMode('doll'); setTimeout(()=>{ if(!TR.on) hideCard(); },6000); setTimeout(()=>{ if(!TR.on) musicStop(5); },8000); }
+}
+
+/* =====================================================================
+   BACKGROUND MUSIC — generated live with the Web Audio API (no sound files):
+   a slow, warm pad on a four-chord loop, sparse soft plucks, and a synthetic reverb
+   ===================================================================== */
+const MUSIC={ctx:null,master:null,bus:null,on:true,playing:false,timer:0,next:0,step:0,rnd:null};
+try{ if(localStorage.getItem('modelh-music')==='off') MUSIC.on=false; }catch(e){}
+function musicInit(){
+  if(MUSIC.ctx) return true;
+  const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return false;
+  const c=new AC(); MUSIC.ctx=c;
+  const master=c.createGain(); master.gain.value=0;
+  const comp=c.createDynamicsCompressor(); comp.threshold.value=-20; comp.ratio.value=3; comp.attack.value=.05; comp.release.value=.4;
+  const tone=c.createBiquadFilter(); tone.type='lowpass'; tone.frequency.value=3000;
+  const len=Math.floor(c.sampleRate*3.4), ir=c.createBuffer(2,len,c.sampleRate);
+  for(let ch=0;ch<2;ch++){ const d=ir.getChannelData(ch); for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.8); }
+  const verb=c.createConvolver(); verb.buffer=ir;
+  const wet=c.createGain(); wet.gain.value=.6; const dry=c.createGain(); dry.gain.value=.55;
+  MUSIC.bus=c.createGain(); MUSIC.bus.connect(dry); MUSIC.bus.connect(verb); verb.connect(wet);
+  dry.connect(tone); wet.connect(tone); tone.connect(comp); comp.connect(master); master.connect(c.destination);
+  MUSIC.master=master; return true;
+}
+const CHORDS=[[48,55,59,64,67],[45,52,57,60,64],[41,48,52,57,60],[43,50,55,59,62]];   // Cmaj7 · Am7 · Fmaj7 · G
+const mtof=n=>440*Math.pow(2,(n-69)/12), MBAR=8;
+function padNote(t,f,dur,vol){ const c=MUSIC.ctx, g=c.createGain(), lp=c.createBiquadFilter();
+  lp.type='lowpass'; lp.frequency.value=850; lp.Q.value=.3;
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+2.6); g.gain.setValueAtTime(vol,t+dur-2.5); g.gain.linearRampToValueAtTime(0,t+dur+1.8);
+  for(const [type,det] of [['sine',0],['triangle',-6],['triangle',6]]){ const o=c.createOscillator(); o.type=type; o.frequency.value=f; o.detune.value=det;
+    o.connect(lp); o.start(t); o.stop(t+dur+2); }
+  lp.connect(g); g.connect(MUSIC.bus); }
+function pluck(t,f,vol){ const c=MUSIC.ctx, g=c.createGain(), o=c.createOscillator(), o2=c.createOscillator(), g2=c.createGain();
+  o.type='sine'; o.frequency.value=f; o2.type='sine'; o2.frequency.value=f*2.002; g2.gain.value=.22;
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+.015); g.gain.exponentialRampToValueAtTime(.0004,t+2.6);
+  o.connect(g); o2.connect(g2); g2.connect(g); g.connect(MUSIC.bus); o.start(t); o2.start(t); o.stop(t+2.7); o2.stop(t+2.7); }
+function musicSchedule(){ const c=MUSIC.ctx;
+  while(MUSIC.next<c.currentTime+1.2){ const t=MUSIC.next, ch=CHORDS[MUSIC.step%CHORDS.length], R=MUSIC.rnd;
+    ch.slice(0,4).forEach(n=>padNote(t,mtof(n),MBAR,.045)); padNote(t,mtof(ch[0]-12),MBAR,.05);
+    for(let k=0;k<8;k++){ if(R()<.45) continue; pluck(t+k*(MBAR/8)+R()*.12,mtof(ch[1+Math.floor(R()*4)]+12),.035+R()*.02); }
+    MUSIC.next+=MBAR; MUSIC.step++; } }
+function musicStart(){
+  if(!MUSIC.on||!musicInit()) return; const c=MUSIC.ctx; if(c.state==='suspended') c.resume();
+  if(!MUSIC.playing){ MUSIC.playing=true; MUSIC.rnd=rng(7+MUSIC.step); MUSIC.next=Math.max(MUSIC.next,c.currentTime+.1); musicSchedule(); MUSIC.timer=setInterval(musicSchedule,250); }
+  MUSIC.master.gain.cancelScheduledValues(c.currentTime); MUSIC.master.gain.setTargetAtTime(.55,c.currentTime,1.2);
+}
+function musicStop(fade=1.5){
+  if(!MUSIC.ctx||!MUSIC.playing) return; const c=MUSIC.ctx;
+  MUSIC.master.gain.cancelScheduledValues(c.currentTime); MUSIC.master.gain.setTargetAtTime(0,c.currentTime,fade/3);
+  clearInterval(MUSIC.timer); MUSIC.playing=false; MUSIC.next=c.currentTime+fade+MBAR;   // let scheduled notes ring out under the fade
+}
+const musicBtn=document.getElementById('musicBtn');
+function setMusicBtn(){ musicBtn.textContent=MUSIC.on?'♪ Music on':'♪ Music off'; musicBtn.classList.toggle('on',MUSIC.on); musicBtn.setAttribute('aria-pressed',String(MUSIC.on)); }
+function toggleMusic(){ MUSIC.on=!MUSIC.on; try{ localStorage.setItem('modelh-music',MUSIC.on?'on':'off'); }catch(e){}
+  if(MUSIC.on) musicStart(); else musicStop(.6); setMusicBtn(); }
+musicBtn.addEventListener('click',toggleMusic); setMusicBtn();
+tourBtn.addEventListener('click',()=>{ if(TR.on) stopTour('walk'); else startTour(); });
+document.getElementById('tourStartBtn').addEventListener('click',startTour);
+
 
 let hudT=0, lastRoom='';
 function hud(dt){
@@ -2310,7 +2480,7 @@ function loop(){
   requestAnimationFrame(loop);
   const raw=clock.getDelta(), dt=Math.min(raw,0.05);
   perf(raw);
-  if(mode==='walk') stepWalk(dt); else stepDoll();
+  if(mode==='walk') stepWalk(dt); else if(mode==='tour') stepTour(dt); else stepDoll();
   stepDoors(dt); hud(dt);
   try{ stepTOD(dt); stepCeilPool(dt); }catch(e){ if(!TOD.broken){ TOD.broken=true; issue('Time of day',e); } }
   const todExp=inside===0?TOD.expOut:TOD.expIn;
@@ -2323,7 +2493,7 @@ renderer.shadowMap.needsUpdate=true;
 camera.position.set(P.pos.x,P.eyeY,P.pos.z); camera.rotation.set(P.pitch,P.yaw,0,'YXZ');
 applyStyle('scandi',false);
 document.getElementById('loading').classList.add('hide'); window.__booted=true;
-window.__MODEL__={REC,COLL,WALK,DOORS,OPENINGS,ROOMS,LAMPS,SG,PAL,TOD};
+window.__MODEL__={REC,COLL,WALK,DOORS,OPENINGS,ROOMS,LAMPS,SG,PAL,TOD,TR,MUSIC};
 try{ stepTOD(0); }catch(e){ TOD.broken=true; issue('Time of day',e); }
 loop();
 </script>

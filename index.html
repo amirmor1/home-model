@@ -1088,21 +1088,22 @@ function legS(grp,x,y,b,h,st,P){ if(st==='scandi') cyl(grp,x,y,b,b+h,1.5,P.wood,
 function sofaS(grp,r,facing,b,st,P,o={}){
   const F=frame(r,facing), W=F.W, D=F.D, fb=o.fab||P.sofa;
   const k={wabi:{leg:0,arm:16,ar:5,base:36,back:70,bd:20,cr:6,pl:8},scandi:{leg:16,arm:11,ar:5,base:42,back:80,bd:16,cr:7,pl:0},med:{leg:0,arm:22,ar:10,base:40,back:82,bd:22,cr:10,pl:7}}[st];
-  const z0=b+(k.pl||k.leg);
+  const z0=b+(k.pl||k.leg), a0=o.noArm0?0:k.arm, a1=o.noArm1?0:k.arm, ext=o.cornerExt1?o.cornerExt1-k.bd:0;
   if(k.pl) bx(grp,F.L(6,W-6,6,D-6),b,b+k.pl,P.woodDark);
   else for(const u of [8,W-8]) for(const v of [8,D-8]){ const p=F.L(u,u,v,v); legS(grp,p[0],p[2],b,k.leg,st,P); }
   bx(grp,F.L(0,W,0,D),z0,b+k.base,fb,{round:Math.min(k.cr*.6,4),coll:1});
-  bx(grp,F.L(0,k.arm,0,D),b+k.base-2,b+k.base+24,fb,{round:k.ar});
-  bx(grp,F.L(W-k.arm,W,0,D),b+k.base-2,b+k.base+24,fb,{round:k.ar});
-  bx(grp,F.L(k.arm-1,W-k.arm+1,D-k.bd,D),b+k.base-2,b+k.back,fb,{round:k.ar});
-  const inner=W-2*k.arm, n=st==='med'?(inner>150?2:1):inner>170?3:inner>100?2:1, sw=inner/n;
+  if(a0) bx(grp,F.L(0,k.arm,0,D),b+k.base-2,b+k.base+24,fb,{round:k.ar});
+  if(a1) bx(grp,F.L(W-k.arm,W,0,D),b+k.base-2,b+k.base+24,fb,{round:k.ar});
+  bx(grp,F.L(a0?k.arm-1:0,a1?W-k.arm+1:W+ext,D-k.bd,D),b+k.base-2,b+k.back,fb,{round:k.ar});
+  const inner=W-a0-a1, n=st==='med'?(inner>150?2:1):inner>170?3:inner>100?2:1, sw=inner/n, bo=o.cornerAt0?k.bd+14:0;
   for(let i=0;i<n;i++){
-    bx(grp,F.L(k.arm+i*sw+.8,k.arm+(i+1)*sw-.8,1,D-k.bd+2),b+k.base,b+k.base+13,fb,{round:k.cr});
-    bx(grp,F.L(k.arm+i*sw+2,k.arm+(i+1)*sw-2,D-k.bd-14,D-k.bd+2),b+k.base+11,b+k.back+8,fb,{round:k.cr+2});
+    bx(grp,F.L(a0+i*sw+.8,a0+(i+1)*sw-.8,1,D-k.bd+2),b+k.base,b+k.base+13,fb,{round:k.cr});
+    bx(grp,F.L(Math.max(a0+i*sw+2,bo),a0+(i+1)*sw-2,D-k.bd-14,D-k.bd+2),b+k.base+11,b+k.back+8,fb,{round:k.cr+2});
   }
+  if(ext>8) bx(grp,F.L(W+2,W+ext-2,D-k.bd-14,D-k.bd+2),b+k.base+11,b+k.back+8,fb,{round:k.cr+2});   // corner back cushion
   if(o.pillows!==false&&inner>60){
-    const sets=[[k.arm+3,k.arm+48,P.cushA],[W-k.arm-48,W-k.arm-3,P.cushB],[W-k.arm-92,W-k.arm-48,P.cushA]];
-    sets.slice(0,inner>190?3:inner>110?2:1).forEach(([u1,u2,mt],i)=>bx(grp,F.L(u1,u2,D-k.bd-30,D-k.bd-14),b+k.base+12,b+k.base+(i===2?50:56),mt,{round:8}));
+    const sets=[[a0+3,a0+48,P.cushA],[W-a1-48,W-a1-3,P.cushB],[W-a1-92,W-a1-48,P.cushA]];
+    sets.slice(0,inner>190?3:inner>110?2:1).filter(([u1])=>!o.cornerAt0||u1>k.bd+40).forEach(([u1,u2,mt],i)=>bx(grp,F.L(u1,u2,D-k.bd-30,D-k.bd-14),b+k.base+12,b+k.base+(i===2?50:56),mt,{round:8}));
   }
   if(o.throwArm){ bx(grp,F.L(-2,k.arm+1,D*.25,D*.68),b+k.base+22,b+k.base+25.5,P.throw,{round:1.5});
     bx(grp,F.L(-2.5,-.5,D*.25,D*.68),b+k.base-12,b+k.base+24,P.throw,{round:1}); }
@@ -1558,14 +1559,15 @@ function furnish(st){
     bx(g,[wx,wx+3.5,136,262],95,167,M.screen); bx(g,[wx+3.5,wx+3.9,138,260],97,165,M.black,{cast:false});
     stackS(g,46,152,ch,P,R,3); vaseS(g,46,252,ch,'tall',P.cer1,.95); vaseS(g,47,233,ch,'round',P.cer2,.7);
     if(st!=='wabi') stemsS(g,46,252,ch+26,4,40,[.24,.2,.36],7); else sph(g,46,166,ch+12,3.6,P.cer2); }
-  // seating: the long sofa by the under-stair closet faces the media wall; a two-seater sits against the shared north wall
-  sofaS(g,[366,452,159,381],'W',b,st,P,{throwArm:true});
-  sofaS(g,[185,335,90,176],'S',b,st,P,{});
+  // seating: one L-shaped sectional — the long run by the under-stair closet faces the media wall,
+  // the return runs along the shared north wall; the two pieces share the corner seat and back
+  sofaS(g,[366,452,90,381],'W',b,st,P,{noArm0:true,cornerAt0:true});
+  sofaS(g,[190,366,90,176],'S',b,st,P,{noArm1:true,cornerExt1:86,throwArm:true});
   { const top=coffeeS(g,[202,302,225,296],b,st,P); tableDecor(g,252,260,top,st,P,11); }
   { const top=sideS(g,150,128,b,st,P,16); candle(g,144,124,top,9,P); vaseS(g,155,133,top,'bottle',P.cer1,.55); }
   rugS(g,[150,420,140,440],b,P.rug.living);
   floorLampS(g,440,412,b,st,P,[414,368]); lamp(g,430,398,165,22);
-  plantS(g,56,107,b,pl.big1,1.0,P); plantS(g,470,110,b,pl.big2,.95,P);
+  plantS(g,56,107,b,pl.big1,1.0,P); plantS(g,481,111,b,pl.big2,.9,P);
   artPiece(g,'S',84.2,170,350,112,212,P,4);
   /* ---------- ENTRY LOUNGE ---------- */
   rugS(g,[105,345,628,750],b,P.rug.small);
